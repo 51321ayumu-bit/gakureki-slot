@@ -9,6 +9,12 @@ export const BUNRI = {
   bun: { nm: '文系', own: [0, 2, 4], other: [1, 3, 5] },
   ri: { nm: '理系', own: [1, 3, 5], other: [0, 2, 4] },
 };
+// 教科は学年で増える：小学生は「算数」、英語は中1から、情報は高1から
+export const SUBJ_START = [0, 0, 7, 0, 0, 10];
+export const subjName = (j, si) => (j === 1 && si <= 6 ? '算数' : SUBJECTS[j]);
+export const isActive = (j, si) => si >= SUBJ_START[j];
+export const maxTotal = (si) => SUBJ_START.filter((s) => si >= s).length * 100;
+export const GENDER = { m: '男子', f: '女子' };
 export const TOKUI_MULT = 1.25; // 得意科目
 export const NIGATE_MULT = 0.80; // 苦手科目
 export const DIMINISH = [[85, 0.60], [70, 0.80]]; // 能力85以上×0.60、70以上×0.80
@@ -39,9 +45,15 @@ export const TYPES = [
   { nm: '普通', p: 0.50, rush: { k12: 0.01, k34: 0.04, k56: 0.12, chu: 0.28, ko: 0.12, ronin: 0.05 } },
   { nm: '晩成', p: 0.25, rush: { k12: 0.00, k34: 0.02, k56: 0.05, chu: 0.15, ko: 0.30, ronin: 0.175 } },
 ];
-export const RUSH_MULT = 1.6;
-export const RUSH_CONT = 0.60;
-export const RUSH_MAX = 4;
+// RUSHは3段階。突入時に段階を抽選し、継続のたびに昇格のチャンス
+export const RUSH_RATE_MULT = 1.5; // 突入率は上の表 ×1.5
+export const RUSH_TIERS = [
+  { nm: '集中RUSH', m: 1.6, cont: 0.62, max: 4, up: 0.15 },
+  { nm: '覚醒RUSH', m: 2.0, cont: 0.72, max: 5, up: 0.12 },
+  { nm: '神童RUSH', m: 2.6, cont: 0.80, max: 6, up: 0 },
+];
+export const RUSH_ENTRY = [0.86, 0.12, 0.02];
+export const RUSH_MULT = RUSH_TIERS[0].m;
 
 // 1人生は13回転（幼少期1＋小6＋中3＋高3）＋浪人0〜2回転
 export const STAGES = [
@@ -136,11 +148,28 @@ export const YOKOKU = {
 export const YOKOKU_NM = { niji: '虹予告', kin: '金予告', aka: '赤予告', midori: '緑予告', weak: '弱予告', none: '' };
 export const CUTIN = { aka: [0.35, '目つきが変わったな'], kin: [0.60, '本物だ'], niji: [1, '天才か…'] };
 
+// 模試：受験者層の平均と散らばりを「同学年の中の位置（標準正規の値）」で表す。
+// 偏差値 = 50 + 10 ×（自分の値 − 受験者平均）÷ 受験者の標準偏差。noise は当日のブレ
+// 駿台全国模試は東大理三のA判定ライン77・東大文三66（2025年）に合うように設定。ほかは目安
+export const MOSHI = {
+  tousho: { nm: '全国統一小学生テスト', short: '全統小', mu: 0.30, sd: 0.95, noise: 0.18 },
+  shinkenChu: { nm: '進研模試（中学）', short: '進研', mu: 0.00, sd: 1.00, noise: 0.15 },
+  sundaiChu: { nm: '駿台中学生テスト', short: '駿台', mu: 1.00, sd: 0.85, noise: 0.15 },
+  shinken: { nm: '進研模試', short: '進研', mu: -0.10, sd: 0.95, noise: 0.15 },
+  sundai: { nm: '駿台全国模試', short: '駿台', mu: 1.10, sd: 0.98, noise: 0.15 },
+};
+export const MOSHI_BY_PHASE = { yo: ['tousho'], sho: ['tousho'], chu: ['shinkenChu', 'sundaiChu'], ko: ['shinken', 'sundai'], ronin: ['sundai'] };
+// 判定：A=合格可能性80%以上 … E=20%未満。自分の偏差値 − 合格ライン
+export const HANTEI = [[3, 'A'], [0, 'B'], [-3, 'C'], [-6, 'D'], [-99, 'E']];
+export const LEVELS_SHO = [['御三家クラス', 0.02], ['難関私立中', 0.06], ['中堅私立中', 0.15]];
+export const LEVELS_CHU = [['県立トップ校', 0.05], ['地域の進学校', 0.20], ['中堅校', 0.50]];
+
 export const SOURCES = [
   ['文部科学省「令和7年度学校基本統計（確定値）」', 'https://www.mext.go.jp/content/20251226-mxt_chousa01-000044291_01.pdf'],
   ['文部科学省「高等教育機関への進学率等の推移」大学58.6%・短大2.7%・高専1.0%・専門23.1%', 'https://www.mext.go.jp/content/20261021-mxt_koutou01-000052612_7.pdf'],
   ['文部科学省「令和7年度 医学部医学科入学状況」', 'https://www.mext.go.jp/content/20251201-mxt_igaku-100001063_02.pdf'],
   ['文部科学省「令和5年度 学生の中途退学者・休学者数の調査結果」大学の年間中退率2.04%', 'https://www.mext.go.jp/content/20240627-mxt_gakushi01-000013028_1.pdf'],
   ['首都圏模試センター推計：2025年 首都圏中学受験率18.1%（nippon.com）', 'https://www.nippon.com/ja/japan-topics/g02505/'],
+  ['駿台全国模試 大学別合格目標ライン（東大理三77・文三66など、リセマム）', 'https://resemom.jp/arti/Tchxgx/'],
   ['高校中途退学率 全国1.4%（令和6年度・長野県資料内の全国値）', 'https://www.pref.nagano.lg.jp/kyoiku/kyoiku/shido/documents/4r6chutai.pdf'],
 ];

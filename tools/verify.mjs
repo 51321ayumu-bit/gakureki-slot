@@ -11,7 +11,7 @@ const rng = E.mulberry32(777);
 const band = new Array(C.BANDS.length).fill(0), edu = {}, tier = {}, title = {};
 let rikan = 0, todaiFromPub = 0, todai = 0;
 const inv = { jukenYes: [0, 0], jukenNo: [0, 0], kokoYes: [0, 0], kokoNo: [0, 0] };
-let rushEver = 0, freeze = 0, kaika = 0, gold = 0, niji = 0, r1 = 0, r2 = 0;
+let rushN = 0, kakusei = 0, shindo = 0, rushEver = 0, freeze = 0, kaika = 0, gold = 0, niji = 0, r1 = 0, r2 = 0;
 const t0 = Date.now();
 for (let i = 0; i < M; i++) {
   const { p, r } = E.simulateLife(rng, CAL);
@@ -23,6 +23,7 @@ for (let i = 0; i < M; i++) {
   const good = r.band <= 9 ? 1 : 0;
   if (p.inv.juken) { const k = p.env.chu === 'ikkan' ? 'jukenYes' : 'jukenNo'; inv[k][0]++; inv[k][1] += good; }
   if (p.inv.koko) { const k = p.env.ko === 'shingaku' ? 'kokoYes' : 'kokoNo'; inv[k][0]++; inv[k][1] += good; }
+  rushN += p.rush.n; kakusei += (p.rushMax ?? -1) >= 1; shindo += (p.rushMax ?? -1) >= 2;
   rushEver += p.rush.ever; freeze += p.freeze > 0; kaika += p.kaika > 0; gold += p.golds > 0; niji += p.nijis > 0;
   r1 += p.ronin >= 1; r2 += p.ronin >= 2;
 }
@@ -34,7 +35,7 @@ const out = {
   tier: Object.fromEntries(Object.entries(tier).map(([k, v]) => [k, pct(v)])),
   title: Object.fromEntries(Object.entries(title).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, pct(v)])),
   invite: Object.fromEntries(Object.entries(inv).map(([k, [n, g]]) => [k, { n, hard: n ? +(g / n * 100).toFixed(2) : 0 }])),
-  life: { rushEver: pct(rushEver), freeze: pct(freeze), kaika: pct(kaika), gold: pct(gold), niji: pct(niji), ronin1: pct(r1), ronin2: pct(r2) },
+  life: { rushAvg: +(rushN / M).toFixed(2), kakusei: pct(kakusei), shindo: pct(shindo), rushEver: pct(rushEver), freeze: pct(freeze), kaika: pct(kaika), gold: pct(gold), niji: pct(niji), ronin1: pct(r1), ronin2: pct(r2) },
   todaiFromPubShare: todai ? +(todaiFromPub / todai * 100).toFixed(1) : 0,
 };
 writeFileSync(new URL('../src/stats.js', import.meta.url), `// tools/verify.mjs が生成（${M.toLocaleString()}人をゲームと同じ道筋で回した結果）\nexport const STATS = ${JSON.stringify(out)};\n`);

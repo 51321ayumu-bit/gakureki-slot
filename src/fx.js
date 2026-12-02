@@ -51,6 +51,14 @@ export async function drawCard(d) {
   x.beginPath(); x.roundRect(34, 34, 1012, 1282, 40); x.fill();
   const ink = dark ? '#ffffff' : '#1b241f';
   const T = (s, X, Y, font, a = 1, c = ink) => { x.globalAlpha = a; x.fillStyle = c; x.font = font; x.fillText(s, X, Y); x.globalAlpha = 1; };
+  if (d.portrait) {
+    try {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.portrait.replace('<svg ', '<svg width="400" height="520" '));
+      await img.decode();
+      x.drawImage(img, 730, 150, 290, 377);
+    } catch (e) { /* 絵なしで続ける */ }
+  }
   T('学歴スロット', 88, 120, '700 34px "Zen Kaku Gothic New",sans-serif', 0.6);
   T(d.no, 992 - x.measureText(d.no).width, 120, '700 30px "Zen Kaku Gothic New",sans-serif', 0.6);
   // 称号
@@ -62,15 +70,15 @@ export async function drawCard(d) {
   T(d.tier, 106, 207, '400 40px "Dela Gothic One",sans-serif', 1, '#fff');
   T(d.title, 88 + tw + 22, 210, '400 52px "Dela Gothic One",sans-serif');
   T(d.name + ' の最終学歴', 88, 310, '700 38px "Zen Kaku Gothic New",sans-serif', 0.7);
-  x.font = '400 64px "Dela Gothic One",sans-serif';
-  let y = wrap(x, d.label, 88, 395, 904, 80, ink);
+  x.font = '400 60px "Dela Gothic One",sans-serif';
+  let y = wrap(x, d.label, 88, 395, 640, 76, ink);
   T(d.band, 88, y + 60, '700 34px "Zen Kaku Gothic New",sans-serif', 0.75);
-  y += 150;
-  const kv = [['総合', d.total], ['同学年順位', d.rank], ['偏差値', d.dev], ['素質', d.set], ['成長の型', d.type], ['浪人', d.ronin]];
+  y = Math.max(y + 150, 560);
+  const kv = [['総合', d.total], ['同学年順位', d.rank], ['高3模試', d.dev], ['素質', d.set], ['成長の型', d.type], ['浪人', d.ronin]];
   kv.forEach(([k, v], i) => {
     const X = 88 + (i % 3) * 310, Y = y + Math.floor(i / 3) * 130;
     T(k, X, Y, '700 28px "Zen Kaku Gothic New",sans-serif', 0.6);
-    T(v, X, Y + 54, '900 42px "Zen Kaku Gothic New",sans-serif');
+    T(v, X, Y + 54, (String(v).length > 9 ? '900 30px' : '900 42px') + ' "Zen Kaku Gothic New",sans-serif');
   });
   y += 290;
   d.grades.forEach(([s, g], i) => {

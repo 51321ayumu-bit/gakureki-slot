@@ -13,12 +13,15 @@
 <div class="wrap">
 <header class="top">
   <h1 class="logo">学歴スロット<small>幼少期から浪人まで1年ずつ回す。確率は現実どおり。</small></h1>
-  <a class="pill" href="analysis.html">解析まとめ</a>
+  <div class="hbtn"><button class="pill" id="snd" aria-pressed="true">音 ON</button><a class="pill" href="analysis.html">解析</a></div>
 </header>
 
 <section id="start" class="cab">
+  <div class="hero-art" id="heroArt"></div>
   <label class="f" for="nm">名前</label>
   <input type="text" id="nm" maxlength="12" placeholder="例：たろう" autocomplete="off">
+  <label class="f">性別（制服が変わる）</label>
+  <div class="seg" id="gender"><button data-v="m" aria-pressed="true">男子</button><button data-v="f" aria-pressed="false">女子</button></div>
   <label class="f">文系か理系か</label>
   <div class="seg" id="bunri"><button data-v="bun" aria-pressed="true">文系</button><button data-v="ri" aria-pressed="false">理系</button></div>
   <label class="f">得意科目（伸び×1.25）</label>
@@ -26,26 +29,35 @@
   <div class="odds" id="odds"></div>
   <button class="big" id="begin">はじめる</button>
   <button class="ghost" id="auto">おまかせで最後まで回す</button>
-  <p class="note">苦手科目（伸び×0.80）は反対側の教科から自動で決まります。素質と成長の型は結果カードで分かります。</p>
+  <p class="note">小学生は国語・算数・理科・社会。英語は中1から、情報は高1から。苦手科目（伸び×0.80）は反対側の教科から自動で決まります。</p>
 </section>
 
-<section id="play" class="cab" hidden>
-  <div class="hd">
-    <div><div class="stg" id="stg"></div><div class="org" id="org"></div></div>
-    <div class="score"><span>総合</span><b id="tot">0<small>/600</small></b></div>
+<section id="play" class="machine" hidden>
+  <div class="leds"></div>
+  <div class="lcd" id="lcd">
+    <div class="scn" id="scn"></div>
+    <div class="actor" id="actor"></div>
+    <div class="lcd-top"><div><b id="stg"></b><span id="age"></span></div><div class="org" id="org"></div></div>
+    <div class="rushbar" id="rushbar" hidden></div>
+    <div class="slip" id="slip" hidden></div>
+    <div class="cutin" id="cutin" hidden></div>
+    <div class="slam" id="slam"></div>
+    <div class="holds" id="holds"><i></i><i></i><i></i><i></i></div>
   </div>
-  <div class="rank"><span id="rank">同学年 約109万人</span><span id="dev"></span></div>
-  <div class="meter"><i id="mbar"></i></div>
-  <div class="subj" id="subj"></div>
-  <div class="yok" id="yok"></div>
-  <div class="say">
-    <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="#ffffff14" stroke="#f4f1e6" stroke-width="2.2"/><path d="M12 24c3-12 33-14 36 0" fill="none" stroke="#f4f1e6" stroke-width="2.2"/><circle cx="22" cy="30" r="6" fill="none" stroke="#f4f1e6" stroke-width="2"/><circle cx="38" cy="30" r="6" fill="none" stroke="#f4f1e6" stroke-width="2"/><path d="M28 30h4" stroke="#f4f1e6" stroke-width="2"/><circle cx="22" cy="30" r="1.8" fill="#f4f1e6"/><circle cx="38" cy="30" r="1.8" fill="#f4f1e6"/><path id="mouth" d="M23 43q7 5 14 0" fill="none" stroke="#f4f1e6" stroke-width="2.2" stroke-linecap="round"/></svg>
-    <div><small id="who">園の先生</small><p id="line">さあ、はじめようか。</p></div>
+  <div class="panel">
+    <div class="hd">
+      <div class="score"><span>総合</span><b id="tot">0<small>/400</small></b></div>
+      <div class="moshi" id="moshi"></div>
+    </div>
+    <div class="rank"><span id="rank">同学年 約109万人</span><span id="hantei"></span></div>
+    <div class="meter"><i id="mbar"></i></div>
+    <div class="subj" id="subj"></div>
+    <div class="say"><div class="face" id="face"></div><div><small id="who">園の先生</small><p id="line">さあ、はじめようか。</p></div></div>
+    <div class="ev" id="ev"></div>
+    <div id="toast"></div>
+    <button class="big" id="go">タップして1年を回す</button>
+    <div class="dots" id="dots"></div>
   </div>
-  <div class="ev" id="ev"></div>
-  <div id="toast"></div>
-  <button class="big" id="go">タップして1年を回す</button>
-  <div class="dots" id="dots"></div>
 </section>
 
 <section id="branch" class="cab" hidden></section>

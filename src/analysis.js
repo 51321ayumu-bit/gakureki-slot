@@ -10,6 +10,7 @@ const od = (s) => '1/' + fmt(1 / s);
 const B = C.BANDS, N = C.N_COHORT;
 const sec = (ey, h, lead, body) => `<section class="sec"><p class="ey">${ey}</p><h2>${h}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}${body}</section>`;
 const S = [];
+const Phi = (z) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)); const d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; };
 
 // 1. 基本のしくみ
 const flow = [
@@ -20,7 +21,7 @@ const flow = [
   ['浪人', '0〜2回転', '×0.90', '結果に納得できなければもう1年'],
   ['大学編', '自動', '操作なし', '中退・大学院・国家試験まで進み結果カードへ'],
 ];
-S.push(sec('基本のしくみ', `1人生は<em>13回転</em>＋浪人。選べるのは分かれ道だけ`, '6教科（国数英理社・情報）を毎年伸ばし、高3（浪人）の入試評価で最終学歴が決まる。',
+S.push(sec('基本のしくみ', `1人生は<em>13回転</em>＋浪人。選べるのは分かれ道だけ`, '教科は学年で増える。小学生は国語・算数・理科・社会（総合400点）、中学から英語（500点）、高校から情報（600点）。高3（浪人）の入試評価で最終学歴が決まる。',
   `<div class="flow">${flow.map(([a, b, c, d]) => `<div><b>${a}</b><span>${b}</span><em>伸び ${c}</em><span>${d}</span></div>`).join('')}</div>
   <p class="lead" style="margin-top:12px">総合 = 6教科の合計（最大600）。順位は同学年 約${fmt(N)}人（2025年の18歳人口）の中での位置。</p>`));
 
@@ -31,10 +32,12 @@ S.push(sec('基本のしくみ', `素質は設定1〜6。<em>設定6は50人に1
   <p class="lead" style="margin-top:10px">得意科目 ×${C.TOKUI_MULT}／苦手科目 ×${C.NIGATE_MULT}。教科の点が70以上で伸び×0.80、85以上で×0.60。</p>`));
 
 // 3. 成長の型
-S.push(sec('基本のしくみ', `成長の型で<em>集中期RUSH</em>に入る時期が決まる`, `早熟25%・普通50%・晩成25%。数字は1年ごとのRUSH突入率。`,
+S.push(sec('基本のしくみ', `成長の型で<em>RUSH</em>に入る時期が決まる`, `早熟25%・普通50%・晩成25%。数字は1年ごとのRUSH突入率。`,
   `<div class="scroll"><table><tr><th>型</th>${C.PERIODS.map((k) => `<th>${C.PERIOD_NM[k]}</th>`).join('')}</tr>
   ${C.TYPES.map((t) => { const mx = Math.max(...Object.values(t.rush)); return `<tr><td>${t.nm}</td>${C.PERIODS.map((k) => `<td class="${t.rush[k] === mx ? 'hl' : ''}">${pc(t.rush[k], t.rush[k] < 0.1 && t.rush[k] * 1000 % 10 ? 1 : 0)}</td>`).join('')}</tr>`; }).join('')}</table></div>
-  <div class="stat"><div><b>×${C.RUSH_MULT}</b><span>RUSH中の伸びの倍率</span></div><div><b>${pc(C.RUSH_CONT, 0)}</b><span>次の年も続く確率（最長${C.RUSH_MAX}年）</span></div><div><b>${STATS.life.rushEver.toFixed(0)}%</b><span>1人生でRUSHに入る人</span></div></div>`));
+  <p class="lead" style="margin-top:10px">実際の突入率は上の表の×${C.RUSH_RATE_MULT}（最大90%）。突入時に段階を抽選し、継続のたびに上の段階へ昇格することがある。</p>
+  <div class="scroll"><table><tr><th>段階</th><th>突入時</th><th>伸び</th><th>継続率</th><th>最長</th><th>昇格</th></tr>${C.RUSH_TIERS.map((t, i) => `<tr><td>${t.nm}</td><td>${pc(C.RUSH_ENTRY[i], 0)}</td><td class="hl">×${t.m}</td><td>${pc(t.cont, 0)}</td><td>${t.max}年</td><td>${t.up ? pc(t.up, 0) : '—'}</td></tr>`).join('')}</table></div>
+  <div class="stat"><div><b>${STATS.life.rushEver.toFixed(0)}%</b><span>1人生でRUSHに入る人</span></div><div><b>${STATS.life.rushAvg}回</b><span>1人生あたりのRUSH回数</span></div><div><b>${STATS.life.kakusei.toFixed(0)}%</b><span>覚醒RUSH以上に届く</span></div><div><b>${STATS.life.shindo.toFixed(1)}%</b><span>神童RUSHに届く</span></div></div>`));
 
 // 4. リール
 const cond = [['設定1・小学', 0.8 * 0.8], ['設定3・補正なし', 1], ['設定6・進学校選抜・RUSH中', 1.36 * 1.05 * 1.08 * 1.2 * 1.6]];
@@ -74,6 +77,14 @@ S.push(sec('立場・進学', `中学受験は受けると難関大以上が<em>
   <tr><td>伸び</td><td class="hl">×${C.ENV_MULT.shingakuAll}（選抜なら高2・高3 ×${(C.ENV_MULT.shingakuAll * C.ENV_MULT.shingakuKo).toFixed(2)}）</td><td>×1.00</td></tr><tr><td>選抜クラス</td><td>2人に1人</td><td>ほぼ全員トップ層</td></tr><tr><td>難関大以上</td><td>${iv.kokoYes.hard}%</td><td>${iv.kokoNo.hard}%</td></tr></table></div></div></div>
   <p class="lead" style="margin-top:8px">高校は、選抜クラスに残れる力があるときだけ進学校が得になる。中高一貫に進む人は同学年の${(CAL.stats.ikkan * 100).toFixed(1)}%、難関進学校は${(CAL.stats.shingaku * 100).toFixed(1)}%。</p>`));
 
+// 模試
+const tests = Object.keys(C.MOSHI);
+S.push(sec('模試', `模試ごとに<em>偏差値の出方が違う</em>`, '同じ実力でも、受ける人の層が高い模試ほど偏差値は低く出る。駿台全国模試は東大理三のA判定ライン77・東大文三66に合わせ、ほかは目安。',
+  `<div class="scroll"><table><tr><th>模試</th><th>時期</th><th>受験者の平均</th><th>同学年の真ん中の人</th><th>上位1%の人</th></tr>${tests.map((t) => { const m = C.MOSHI[t]; const ph = Object.entries(C.MOSHI_BY_PHASE).filter(([, v]) => v.includes(t)).map(([k]) => ({ yo: '年長', sho: '小学', chu: '中学', ko: '高校', ronin: '浪人' })[k]).join('・'); return `<tr><td>${m.nm}</td><td>${ph}</td><td>上位${pc(1 - Phi(m.mu), 0)}の人</td><td>${E.moshiDev(0.5, t).toFixed(1)}</td><td class="hl">${E.moshiDev(0.01, t).toFixed(1)}</td></tr>`; }).join('')}</table></div>
+  <div class="f2" style="margin-top:12px">${['shinken', 'sundai'].map((t) => `<div class="box"><h3>${C.MOSHI[t].nm}：合格ラインの偏差値</h3><div class="scroll"><table>${E.moshiLevels(t).map(([n, d]) => `<tr><td>${n}</td><td class="hl">${d.toFixed(1)}</td></tr>`).join('')}</table></div></div>`).join('')}
+  ${['tousho', 'shinkenChu', 'sundaiChu'].map((t) => `<div class="box"><h3>${C.MOSHI[t].nm}</h3><div class="scroll"><table>${E.moshiLevels(t).map(([n, d]) => `<tr><td>${n}</td><td class="hl">${d.toFixed(1)}</td></tr>`).join('')}</table></div></div>`).join('')}</div>
+  <p class="lead" style="margin-top:8px">判定は「自分の偏差値 − 合格ライン」で、+3以上A・0以上B・−3以上C・−6以上D・それ未満E。当日のブレは±1.5〜2程度。</p>`));
+
 // 9. 入試
 S.push(sec('入試', `合否は<em>入試評価</em>が基準点を超えるかどうか`, '',
   `<div class="formula">入試評価 ＝ 教科の平均 ＋ 0.35×（最高の教科 − 平均）＋ 立場 ＋ 本番の出来</div>
@@ -107,7 +118,7 @@ const L = STATS.life;
 S.push(sec('まとめ', '確率まとめ：<em>1人生あたり</em>', '',
   `<div class="stat"><div><b>${pc(B[0].c / N, 2)}</b><span>東大（${od(B[0].c / N)}）</span></div><div><b>${(STATS.tier.UR).toFixed(3)}%</b><span>URの称号</span></div>
   <div><b>${pc((B[2].c + B[3].c + 100) / N, 2)}</b><span>医学部医学科</span></div><div><b>${pc(C.UNIV_RATE, 1)}</b><span>大学に入る</span></div>
-  <div><b>${L.rushEver.toFixed(0)}%</b><span>集中期RUSHに入る</span></div><div><b>${L.gold.toFixed(0)}%</b><span>金が1個以上</span></div>
+  <div><b>${L.rushEver.toFixed(0)}%</b><span>RUSHに入る（平均${L.rushAvg}回）</span></div><div><b>${L.gold.toFixed(0)}%</b><span>金が1個以上</span></div>
   <div><b>${L.niji.toFixed(0)}%</b><span>虹が1個以上</span></div><div><b>${L.kaika.toFixed(2)}%</b><span>全開花</span></div>
   <div><b>${L.freeze.toFixed(3)}%</b><span>フリーズ</span></div><div><b>${L.ronin1.toFixed(1)}%</b><span>浪人する</span></div></div>`));
 

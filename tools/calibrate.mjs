@@ -94,7 +94,8 @@ const share = (fn) => +(P.filter(fn).length / P.length).toFixed(5);
 const avg = (fn) => +(P.reduce((s, p) => s + fn(p), 0) / P.length).toFixed(3);
 const stats = {
   n: M,
-  rushEver: share((p) => p.rush.ever),
+  rushEver: share((p) => p.rush.ever), rushAvg: avg((p) => p.rush.n),
+  kakusei: share((p) => (p.rushMax ?? -1) >= 1), shindo: share((p) => (p.rushMax ?? -1) >= 2),
   goldAny: share((p) => p.golds > 0), goldAvg: avg((p) => p.golds),
   nijiAny: share((p) => p.nijis > 0), nijiAvg: avg((p) => p.nijis),
   kaika: share((p) => p.kaika > 0), freeze: share((p) => p.freeze > 0),

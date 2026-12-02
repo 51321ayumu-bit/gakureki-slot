@@ -36,7 +36,8 @@ export function newPerson(rng, opt = {}) {
     bunri, tokui, nigate: cand[Math.floor(rng() * cand.length)],
     ab: [0, 0, 0, 0, 0, 0],
     si: -1, hist: [], fHist: [], tachibaHist: [],
-    rush: { on: false, count: 0, next: false, ever: false },
+    gender: opt.gender || (rng() < 0.5 ? 'm' : 'f'),
+    rush: { on: false, count: 0, next: false, ever: false, tier: 0, up: false, n: 0, gain: 0 },
     env: { chu: 'pub', ko: 'pub' }, inv: { juken: false, koko: false },
     tachiba: 2, ronin: 0, freeze: 0, kaika: 0, golds: 0, nijis: 0,
   };
@@ -57,7 +58,7 @@ export function envMult(p, si) {
   return 1;
 }
 export function subjMult(p, si, j) {
-  let m = C.SETTINGS[p.set].m * C.STAGES[si].mult * envMult(p, si) * (p.rush.on ? C.RUSH_MULT : 1);
+  let m = C.SETTINGS[p.set].m * C.STAGES[si].mult * envMult(p, si) * (p.rush.on ? C.RUSH_TIERS[p.rush.tier].m : 1);
   if (j === p.tokui) m *= C.TOKUI_MULT; else if (j === p.nigate) m *= C.NIGATE_MULT;
   return m;
 }
@@ -74,16 +75,22 @@ function dimin(v) {
 // 1年ぶんの回転。force はデモ用（{colors:[...], freeze:true, rush:true}）
 export function spinYear(p, si, rng, force = null) {
   const st = C.STAGES[si];
-  let rushStart = false;
-  if (p.rush.next) { p.rush.on = true; p.rush.count++; } else {
-    p.rush.on = false; p.rush.count = 0;
-    if ((force && force.rush) || rng() < C.TYPES[p.type].rush[st.period]) {
-      p.rush.on = true; p.rush.count = 1; p.rush.ever = true; rushStart = true;
+  let rushStart = false, rushUp = false, rushCont = false;
+  if (p.rush.next) {
+    p.rush.on = true; p.rush.count++; rushCont = true;
+    if (p.rush.up) { p.rush.tier = Math.min(2, p.rush.tier + 1); rushUp = true; p.rush.up = false; }
+  } else {
+    p.rush.on = false; p.rush.count = 0; p.rush.tier = 0; p.rush.gain = 0;
+    const rate = Math.min(0.9, C.TYPES[p.type].rush[st.period] * C.RUSH_RATE_MULT);
+    if ((force && force.rush) || rng() < rate) {
+      p.rush.on = true; p.rush.count = 1; p.rush.ever = true; p.rush.n++; rushStart = true;
+      p.rush.tier = force && force.rushTier != null ? force.rushTier : pickW(rng, C.RUSH_ENTRY);
     }
   }
   const freeze = !!((force && force.freeze) || rng() < C.FREEZE_P);
   const colors = [], gains = [], mults = [];
   for (let j = 0; j < 6; j++) {
+    if (!C.isActive(j, si)) { colors.push(-1); gains.push(0); mults.push(0); continue; }
     const m = subjMult(p, si, j);
     mults.push(m);
     const ci = force && force.colors ? force.colors[j] : pickW(rng, colorWeights(m));
@@ -94,9 +101,14 @@ export function spinYear(p, si, rng, force = null) {
     p.ab[j] = Math.min(C.CAP, p.ab[j] + g);
     colors.push(ci); gains.push(p.ab[j] - before);
   }
-  p.rush.next = p.rush.on && p.rush.count < C.RUSH_MAX && rng() < C.RUSH_CONT;
-  const best = Math.max(...colors);
-  const kaika = colors.every((c) => c >= 4);
+  const T = C.RUSH_TIERS[p.rush.tier];
+  if (p.rush.on) p.rushMax = Math.max(p.rushMax ?? -1, p.rush.tier);
+  if (p.rush.on) p.rush.gain += gains.reduce((a, b) => a + b, 0);
+  p.rush.next = p.rush.on && p.rush.count < T.max && rng() < T.cont;
+  if (p.rush.next && rng() < T.up) p.rush.up = true;
+  const act = colors.filter((c) => c >= 0);
+  const best = Math.max(...act);
+  const kaika = act.every((c) => c >= 4);
   const ytab = C.YOKOKU[best >= 3 ? best : 'low'];
   const yokoku = ytab[pickW(rng, ytab.map((x) => x[1]))][0];
   const ct = C.CUTIN[yokoku];
@@ -104,10 +116,10 @@ export function spinYear(p, si, rng, force = null) {
   const fukkatsu = colors.map((c) => c === 6 && rng() < C.FUKKATSU_P);
   if (freeze) p.freeze++;
   if (kaika) p.kaika++;
-  p.golds += colors.filter((c) => c === 5).length;
-  p.nijis += colors.filter((c) => c === 6).length;
+  p.golds += act.filter((c) => c === 5).length;
+  p.nijis += act.filter((c) => c === 6).length;
   p.si = si;
-  const r = { si, colors, gains, mults, best, kaika, freeze, yokoku, cutin, fukkatsu, rush: p.rush.on, rushStart, rushCount: p.rush.count };
+  const r = { si, colors, gains, mults, best, kaika, freeze, yokoku, cutin, fukkatsu, rush: p.rush.on, rushStart, rushUp, rushCont, rushTier: p.rush.tier, rushCount: p.rush.count, rushNext: p.rush.next, rushGain: p.rush.gain };
   p.hist.push(r);
   return r;
 }
@@ -350,4 +362,37 @@ export function simulateLife(rng, cal, opt = {}) {
     ex = exam(p, rng, cal);
   }
   return { p, ex, r: resolveResult(p, ex, cal, rng) };
+}
+
+// ---------- 模試 ----------
+export function qnorm(p) {
+  p = Math.min(Math.max(p, 1e-9), 1 - 1e-9);
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239], b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572], c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549671500704100, 4.374664141464968, 2.938163982698783], d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  let q, r;
+  if (p < 0.02425) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+// 同学年の上位割合 f → その模試での偏差値
+export function moshiDev(f, test, rng = null) {
+  const t = C.MOSHI[test];
+  const z = qnorm(1 - f) + (rng ? gauss(rng) * t.noise : 0);
+  return Math.max(20, Math.min(90, 50 + 10 * (z - t.mu) / t.sd));
+}
+export const hantei = (dev, line) => C.HANTEI.find(([d]) => dev - line >= d)[1];
+// その模試での志望校ライン（同学年の上位割合 → 偏差値）
+export function moshiLevels(test) {
+  const ph = Object.entries(C.MOSHI_BY_PHASE).find(([, v]) => v.includes(test))[0];
+  if (ph === 'yo' || ph === 'sho') return C.LEVELS_SHO.map(([n, f]) => [n, moshiDev(f, test)]);
+  if (ph === 'chu') return C.LEVELS_CHU.map(([n, f]) => [n, moshiDev(f, test)]);
+  let cum = 0;
+  return C.BANDS.slice(0, C.TOP_BANDS).map((b) => { cum += b.c; return [b.n, moshiDev(cum / C.N_COHORT, test)]; });
+}
+export function takeMoshi(p, si, f, rng) {
+  const tests = C.MOSHI_BY_PHASE[C.STAGES[si].phase];
+  const res = tests.map((t) => ({ test: t, dev: moshiDev(f, t, rng) }));
+  p.moshi = p.moshi || [];
+  p.moshi[si] = res;
+  return res;
 }
