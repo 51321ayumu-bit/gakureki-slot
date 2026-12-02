@@ -1,0 +1,12 @@
+{
+  "name": "gakureki-slot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "学歴スロット：幼少期から浪人まで、1年ずつ回して最終学歴が決まる。確率は現実どおり。",
+  "scripts": {
+    "calibrate": "node --max-old-space-size=6000 tools/calibrate.mjs 600000",
+    "verify": "node --max-old-space-size=6000 tools/verify.mjs 1000000",
+    "serve": "python3 -m http.server 8000"
+  }
+}

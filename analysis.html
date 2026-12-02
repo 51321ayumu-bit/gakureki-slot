@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学歴スロット 解析まとめ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.wrap{max-width:760px}
+.sec{background:var(--board);color:var(--chalk);border-radius:20px;padding:20px 18px;margin-top:16px}
+.sec .ey{font-size:12px;font-weight:900;color:#ffd6e5;margin:0}
+.sec h2{font-size:clamp(20px,5vw,26px);margin:4px 0 4px}
+.sec h2 em{font-style:normal;color:#ffe08a}
+.sec .lead{font-size:13px;opacity:.8;margin:0 0 12px}
+.sec table{border-collapse:collapse;width:100%;font-size:13.5px}
+.sec th,.sec td{padding:6px 7px;border-bottom:1px solid #ffffff22;text-align:right;white-space:nowrap}
+.sec th{font-size:12px;color:#ffe08a;font-weight:900}
+.sec th:first-child,.sec td:first-child{text-align:left;white-space:normal;min-width:6.5em}
+.sec{overflow:hidden}
+.stat b.q{font-size:18px;line-height:1.3}
+.sec td.hl{color:#ffe08a;font-weight:900}
+.scroll{overflow-x:auto}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.stat div{background:#00000030;border-radius:14px;padding:12px}
+.stat b{display:block;font:400 26px/1.1 "Dela Gothic One";color:#ffe08a}
+.stat span{font-size:12px;opacity:.85}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.flow div{background:#00000030;border-radius:14px;padding:12px}
+.flow b{font:400 17px "Dela Gothic One";display:block}
+.flow em{font-style:normal;color:#ffe08a;font-weight:900;display:block;margin:4px 0}
+.flow span{font-size:12px;opacity:.85;display:block}
+.bars{display:grid;gap:6px}
+.bars div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:13px}
+.bars i{display:block;height:16px;border-radius:6px;background:#ffe08a}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cols div{border-radius:12px;padding:8px 4px;text-align:center;background:#00000030}
+.cols i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 4px}
+.cols b{font:400 16px "Dela Gothic One";display:block}
+.cols span{font-size:11px;opacity:.8}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box{background:#00000030;border-radius:14px;padding:12px}
+.box h3{font:400 16px "Dela Gothic One";margin:0 0 6px}
+.box p{font-size:13px;margin:0;opacity:.9}
+.tn{font-weight:900}.tn.UR{color:#ff9ad0}.tn.SSR{color:#ffe08a}.tn.SR{color:#ffd27a}.tn.R{color:#8cc8ff}.tn.N{color:#c8d3cb}
+.formula{background:#00000040;border-radius:14px;padding:12px 14px;font:400 15px/1.6 "Dela Gothic One";color:#ffe08a}
+.ok{color:#9ee3b8}
+@media(max-width:600px){.cols{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><h1 class="logo">学歴スロット 解析まとめ<small>数字はすべてゲームのコードに入っている値と、100万人を回して確かめた値。</small></h1><a class="pill" href="index.html">遊ぶ</a></header>
+<main id="main"></main>
+<footer>元ネタ：<a href="https://yakyu-slot.pages.dev/">野球人生スロット</a> の解析まとめを、勉強と最終学歴に置き換えて作成</footer>
+</div>
+<script type="module" src="src/analysis.js"></script>
+</body>
+</html>
