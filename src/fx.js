@@ -53,9 +53,13 @@ export async function drawCard(d) {
   const T = (s, X, Y, font, a = 1, c = ink) => { x.globalAlpha = a; x.fillStyle = c; x.font = font; x.fillText(s, X, Y); x.globalAlpha = 1; };
   if (d.portrait) {
     try {
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.portrait.replace('<svg ', '<svg width="400" height="520" '));
-      await img.decode();
+      let img = new Image();
+      img.src = d.portraitUrl;
+      try { await img.decode(); } catch (e0) { img = new Image(); img.src = d.portraitUrl.replace('.webp', '.png'); try { await img.decode(); } catch (e) {
+        img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.portrait.replace('<svg ', '<svg width="400" height="520" '));
+        await img.decode();
+      } }
       x.drawImage(img, 730, 150, 290, 377);
     } catch (e) { /* 絵なしで続ける */ }
   }

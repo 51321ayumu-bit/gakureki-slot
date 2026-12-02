@@ -238,3 +238,45 @@ footer a{color:inherit}
 .machine .dots{margin-top:8px}
 .machine .toast{padding:6px 10px;font-size:13px;margin-top:6px}
 .wrap{padding-top:10px}
+/* 画像スロット */
+.pic{position:relative;height:100%}
+.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center}
+.pic.bg>img{object-fit:cover;object-position:center}
+.pic.has-img>svg{visibility:hidden}
+.scn .pic{position:absolute;inset:0}
+/* RUSHの表示 */
+.rushbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;max-width:calc(100% - 16px);font-size:13px}
+.rushbar b{font-weight:400}
+.rushbar small{flex-basis:100%;margin:0;font-size:10.5px}
+.pips{display:inline-flex;gap:3px}.pips i{width:9px;height:9px;border-radius:50%;background:#ffffff55;border:1px solid #fff}.pips i.on{background:#fff;box-shadow:0 0 6px #fff}
+.dots i.rr{outline:2px solid #ff3d6e;outline-offset:1px}
+/* RUSH全画面 */
+.rushfs{position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;color:#fff;text-align:center;cursor:pointer;animation:fadein .25s}
+.rushfs.out{animation:fadeout .3s forwards}
+.rfbg{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ff3d6e 0 10deg,#ff9a3c 10deg 20deg);animation:spin 5s linear infinite}
+.rushfs.t1 .rfbg{background:repeating-conic-gradient(#7a2cff 0 10deg,#ff3df0 10deg 20deg)}
+.rushfs.t2 .rfbg{background:repeating-conic-gradient(#ff5f6d 0 8deg,#ffc371 8deg 16deg,#7cf29c 16deg 24deg,#5ec8ff 24deg 32deg,#b38bff 32deg 40deg)}
+.rushfs.judge .rfbg{background:radial-gradient(circle,#2a1640,#07040c 70%);animation:none}
+.rfin{position:relative;width:min(92vw,520px);padding:16px}
+.rfart{height:min(34vh,260px);margin:0 auto -10px;animation:pop2 .6s cubic-bezier(.2,1.6,.4,1)}
+.rfart .pic{height:100%;display:inline-block}.rfart svg{height:100%;width:auto}
+.rft{font:400 clamp(40px,12vw,76px)/1.05 "Dela Gothic One";margin:0;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:0 6px 0 #000,0 0 40px #fff;animation:slam .9s cubic-bezier(.2,1.6,.4,1) both;animation-name:pop2}
+.rft.t2{background:linear-gradient(90deg,#fff,#ffe27a,#fff);-webkit-background-clip:text;background-clip:text}
+@keyframes pop2{0%{transform:scale(2.6);opacity:0}60%{transform:scale(.95);opacity:1}100%{transform:none}}
+.rfbox{margin:14px auto 0;background:#000b;border:2px solid #fff6;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.7;text-align:left;animation:fadein .6s .5s both}
+.rfbox b{display:block;font:400 16px "Dela Gothic One";color:#ffe27a}
+.rfbox em{font-style:normal;color:#ffe27a;font-weight:900;font-size:1.15em}
+.rfpips{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.rfpips i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:400 15px "Dela Gothic One";font-style:normal;background:#0007;border:2px solid #fff8;color:#fff9}
+.rfpips i.on{background:#fff;color:#c2185b;box-shadow:0 0 16px #fff}
+.rfnote{margin:8px 0 0;font-weight:900;text-shadow:0 2px 0 #000}
+.rfsub{font:700 15px "Zen Kaku Gothic New";margin:0 0 8px;opacity:.9}
+.rfpct{margin-top:10px;font-weight:900}.rfpct b{font:400 34px "Dela Gothic One";color:#ffe27a;margin-left:6px}
+.rfrou{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px auto 0;max-width:340px}
+.rfrou span{padding:16px 0;border-radius:16px;background:#ffffff18;border:3px solid #ffffff40;font:400 28px "Dela Gothic One";color:#fff8;transition:all .05s}
+.rfrou span.hl{background:#fff;color:#c2185b;border-color:#fff;box-shadow:0 0 30px #fff;transform:scale(1.06)}
+.rfres{min-height:90px;margin-top:14px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.rfres b{font:400 clamp(34px,10vw,54px) "Dela Gothic One";-webkit-text-stroke:2px #000;paint-order:stroke;animation:pop2 .5s both}
+.rfres b.good{color:#ffe27a}.rfres b.bad{color:#9aa3b0}.rfres b.up{font-size:clamp(20px,6vw,30px);color:#ff9ad0}
+.rfres span{font-weight:900}
+.rftap{position:absolute;bottom:18px;left:0;right:0;margin:0;font-size:12px;opacity:.75}

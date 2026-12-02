@@ -171,12 +171,12 @@ export function exam(p, rng, cal, forceLuck = null) {
   return ex;
 }
 export function decideRonin(p, ex, rng) {
-  if (p.ronin >= 2 || ex.band === 0) return false;
-  const pol = C.RONIN_POLICY;
+  if (p.ronin >= C.MAX_RONIN || ex.band === 0) return false;
+  const pol = C.RONIN_POLICY, k = (a) => a[Math.min(p.ronin, a.length - 1)];
   if (ex.mock > pol.aimBand) return false;
-  if (ex.band > ex.mock) return rng() < pol.miss[p.ronin];
-  if (ex.luck < -0.5) return rng() < pol.bad[p.ronin];
-  return rng() < pol.aim[p.ronin];
+  if (ex.band > ex.mock) return rng() < k(pol.miss);
+  if (ex.luck < -0.5) return rng() < k(pol.bad);
+  return rng() < k(pol.aim);
   return false;
 }
 
@@ -274,8 +274,10 @@ export const TITLES = [
   ['UR', '理三の怪物', '東大理科三類（約100人）', (p, r) => r.band === 0 && r.rank <= 100],
   ['UR', '東大博士', '東大から博士号', (p, r) => r.band === 0 && r.edu === 'phd'],
   ['SSR', '京大博士', '京大から博士号', (p, r) => r.band === 1 && r.edu === 'phd'],
+  ['UR', '多浪の伝説', '三浪以上で東大・京大・医学部', (p, r) => p.ronin >= 3 && r.band <= 3],
   ['UR', '神童フリーズ', 'フリーズを引いて東大・京大・医学部', (p, r) => p.freeze > 0 && r.band <= 3],
   ['SSR', '二浪の奇跡', '二浪で東大・京大・医学部', (p, r) => p.ronin === 2 && r.band <= 3],
+  ['SR', '不屈の多浪', '三浪以上で大学へ', (p, r) => p.ronin >= 3 && r.band <= 12],
   ['SSR', '全教科開花', '全開花を引いて東大・京大', (p, r) => p.kaika > 0 && r.band <= 1],
   ['SR', '伝説の中退', '東大・京大・医学部を中退', (p, r) => r.edu === 'drop' && r.band <= 3],
   ['SSR', '白衣の卵', '国公立大の医学部医学科', (p, r) => r.band === 2],

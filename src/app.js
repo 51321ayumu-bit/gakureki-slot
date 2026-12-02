@@ -16,7 +16,7 @@ let G = null, busy = false;
 const W = (ms) => F.sleep(G && G.auto ? ms * 0.18 : ms);
 const grade = (v) => v >= 90 ? 'S' : v >= 80 ? 'A' : v >= 70 ? 'B' : v >= 60 ? 'C' : v >= 50 ? 'D' : v >= 40 ? 'E' : v >= 30 ? 'F' : 'G';
 const topPct = (f) => (f < 0.001 ? (f * 100).toFixed(3) : f < 0.01 ? (f * 100).toFixed(2) : (f * 100).toFixed(1)) + '%';
-const phaseOf = (si) => (si < 0 ? 'yo' : C.STAGES[Math.min(si, 14)].phase);
+const phaseOf = (si) => (si < 0 ? 'yo' : C.STAGES[Math.min(si, C.STAGES.length - 1)].phase);
 const sceneOf = (si) => ({ yo: 'yo', sho: 'sho', chu: 'chu', ko: 'ko', ronin: 'ronin' })[phaseOf(si)];
 const short = (lb) => (lb === '年長' ? '長' : lb.replace('小学', '小').replace('中学', '中').replace('高校', '高').replace('年', ''));
 
@@ -35,7 +35,8 @@ function renderChips() {
 }
 function renderHero() {
   const p = { gender: opt.gender };
-  $('#heroArt').innerHTML = [0, 3, 8, 11].map((si) => A.person(A.studentLook(p, si))).join('');
+  $('#heroArt').innerHTML = [0, 3, 8, 11].map((si) => A.studentPic(p, si)).join('');
+  A.wirePics($('#heroArt'));
 }
 segs('#gender', 'gender', renderHero);
 segs('#bunri', 'bunri', () => { opt.tokui = C.BUNRI[opt.bunri].own[opt.bunri === 'bun' ? 1 : 0]; renderChips(); });
@@ -95,10 +96,10 @@ function renderSubj() {
   });
 }
 function renderActor(expr) {
-  const look = A.studentLook(G.p, G.p.si < 0 ? 0 : G.p.si);
-  $('#actor').innerHTML = A.person({ ...look, expr: expr || look.expr });
+  $('#actor').innerHTML = A.studentPic(G.p, G.p.si < 0 ? 0 : G.p.si, null, expr);
+  A.wirePics($('#actor'));
 }
-function renderScene(kind) { $('#scn').innerHTML = A.scene(kind); }
+function renderScene(kind) { $('#scn').innerHTML = A.scenePic(kind); A.wirePics($('#scn')); }
 function targetOf(f, si) {
   const ph = phaseOf(si);
   let L;
@@ -117,9 +118,14 @@ function renderStatus() {
   $('#org').innerHTML = o;
   $('#tot').innerHTML = `${Math.floor(E.total(p))}<small>/${C.maxTotal(viewSi())}</small>`;
   const rb = $('#rushbar');
-  if (p.rush.on) { const T = C.RUSH_TIERS[p.rush.tier]; rb.hidden = false; rb.className = 'rushbar t' + p.rush.tier; rb.innerHTML = `${T.nm} ${p.rush.count}連<small>伸び×${T.m}・継続${Math.round(T.cont * 100)}%</small>`; }
+  const rushShow = (G.inSpin && p.rush.on) || p.rush.next;
+  if (rushShow) {
+    const T = C.RUSH_TIERS[Math.min(2, p.rush.tier + (!G.inSpin && p.rush.up ? 1 : 0))];
+    rb.hidden = false; rb.className = 'rushbar t' + p.rush.tier;
+    rb.innerHTML = `<b>${T.nm}</b> ${G.inSpin ? p.rush.count + '年目' : '次の年は' + (p.rush.count + 1) + '年目'}<span class="pips">${Array.from({ length: T.max }, (_, i) => `<i class="${i < p.rush.count ? 'on' : ''}"></i>`).join('')}</span><small>伸び×${T.m}・ここまで総合+${Math.round(p.rush.gain)}・次の年も続く確率${Math.round(T.cont * 100)}%</small>`;
+  }
   else rb.hidden = true;
-  $('#play').classList.toggle('rush', p.rush.on);
+  $('#play').classList.toggle('rush', rushShow);
   if (si >= 0 && p.fHist[si] != null) {
     const f = p.fHist[si];
     $('#rank').innerHTML = `同学年 109万人中 <b>${fmt(E.rankOfF(f))}位</b>`;
@@ -142,7 +148,7 @@ function show(id) {
 function toast(html) { $('#toast').innerHTML = `<div class="toast">${html}</div>`; }
 const castName = (k) => (k === 'mom' ? 'お母さん' : k === 'dad' ? 'お父さん' : A.CAST[k].nm);
 function say(key, line, expr) {
-  $('#face').innerHTML = A.castSvg(key, expr);
+  $('#face').innerHTML = A.castPic(key, expr); A.wirePics($('#face'));
   $('#who').textContent = castName(key); $('#line').textContent = `「${line}」`;
 }
 
@@ -159,7 +165,8 @@ function shake() { const m = $('#play'); m.classList.remove('shake'); void m.off
 async function cutin(key, line, cls, ms = 1150) {
   const c = $('#cutin');
   c.hidden = false; c.className = 'cutin ' + (cls ? 'c-' + cls : '');
-  c.innerHTML = `<div class="ca">${A.castSvg(key, cls === 'niji' || cls === 'kin' ? 'wow' : 'fire')}</div><p><small>${esc(castName(key))}</small>「${esc(line)}」</p>`;
+  c.innerHTML = `<div class="ca">${A.castPic(key, cls === 'niji' || cls === 'kin' ? 'wow' : 'fire')}</div><p><small>${esc(castName(key))}</small>「${esc(line)}」</p>`;
+  A.wirePics(c);
   F.tone(880, 0.12, 'square', 0.05); F.tone(1320, 0.2, 'square', 0.05, 0.1);
   await W(ms);
   c.hidden = true;
@@ -178,6 +185,63 @@ function holds(cls) {
   if (cls) hs[0].className = 'h-' + cls + ' chg';
 }
 
+/* ---------- RUSH（画面全体） ---------- */
+function fullScreen(html, cls, ms) {
+  return new Promise((res) => {
+    const d = document.createElement('div');
+    d.className = 'rushfs ' + (cls || '');
+    d.innerHTML = `<div class="rfbg"></div><div class="rfin">${html}</div><p class="rftap">タップで進む</p>`;
+    document.body.appendChild(d);
+    A.wirePics(d);
+    let done = false;
+    const end = () => { if (done) return; done = true; d.classList.add('out'); setTimeout(() => { d.remove(); res(); }, 300); };
+    d.addEventListener('click', end);
+    setTimeout(end, G && G.auto ? Math.min(ms, 500) : ms);
+  });
+}
+const pips = (n, on, cls = '') => `<div class="rfpips ${cls}">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}">${i + 1}</i>`).join('')}</div>`;
+async function rushIntro(r) {
+  const T = C.RUSH_TIERS[r.rushTier], p = G.p;
+  renderScene('rush'); bgm(true); shake();
+  if (!G.auto) { await F.overlay('black', '', 450); }
+  [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => F.tone(f, 0.3, 'sawtooth', 0.05, i * 0.09));
+  F.confetti(100);
+  await fullScreen(`<div class="rfart">${A.studentPic(p, r.si, null, 'joy')}</div>
+    <h2 class="rft t${r.rushTier}">${T.nm}<br>突入!!</h2>
+    <div class="rfbox"><b>RUSHとは</b>1年ごとの伸びが <em>×${T.m}</em> になるボーナス期間。<br>年の終わりに <em>${Math.round(T.cont * 100)}%</em> で次の年も続く（最長${T.max}年）。${T.up ? `<br>続くたびに${Math.round(T.up * 100)}%で上のRUSHに昇格。` : ''}</div>
+    ${pips(T.max, 1)}<p class="rfnote">${C.STAGES[r.si].lb}：RUSH 1年目</p>`, 'in t' + r.rushTier, 4200);
+}
+async function rushJudge(r) {
+  const p = G.p, T = C.RUSH_TIERS[r.rushTier];
+  const full = r.rushCount >= T.max;
+  const up = r.rushNext && p.rush.up;
+  const id = 'rj' + Date.now();
+  const html = `<h3 class="rfsub">RUSH ${r.rushCount}年目 終了 ／ この年 総合+${Math.round(r.gains.reduce((a, b) => a + b, 0))}</h3>
+    <h2 class="rft">${full ? 'RUSH完走!!' : '継続抽選'}</h2>
+    ${full ? '' : `<div class="rfpct">次の年も続く確率 <b>${Math.round(T.cont * 100)}%</b></div><div class="rfrou" id="${id}"><span data-v="1">継続</span><span data-v="0">終了</span></div>`}
+    ${pips(T.max, r.rushCount)}<div class="rfres" id="${id}r"></div>`;
+  const pr = fullScreen(html, 'judge t' + r.rushTier, full ? 3200 : 5200);
+  await F.sleep(50);
+  const resEl = document.getElementById(id + 'r');
+  if (!full) {
+    const sp = document.querySelectorAll(`#${id} span`);
+    const steps = G.auto ? 4 : 16;
+    for (let t = 0; t < steps; t++) {
+      sp.forEach((x, i) => x.classList.toggle('hl', i === t % 2));
+      F.tone(t % 2 ? 440 : 660, 0.05, 'square', 0.04);
+      await F.sleep(G.auto ? 30 : 70 + t * t * 2.2);
+    }
+    sp.forEach((x) => x.classList.toggle('hl', x.dataset.v === (r.rushNext ? '1' : '0')));
+  }
+  if (resEl) {
+    if (full) resEl.innerHTML = `<b>最長${T.max}年を走りきった</b><span>RUSHの合計 総合+${Math.round(r.rushGain)}</span>`;
+    else if (r.rushNext) resEl.innerHTML = `<b class="good">継続!!</b><span>来年もRUSH（${r.rushCount + 1}年目）</span>` + (up ? `<b class="up">さらに昇格!! ${C.RUSH_TIERS[Math.min(2, r.rushTier + 1)].nm}へ</b>` : '');
+    else resEl.innerHTML = `<b class="bad">終了</b><span>${r.rushCount}年間のRUSHで 総合+${Math.round(r.rushGain)}</span>`;
+    if (r.rushNext) { F.confetti(up ? 120 : 50); [659, 784, 1047].forEach((f, i) => F.tone(f, 0.25, 'triangle', 0.06, i * 0.1)); } else F.tone(196, 0.5, 'sawtooth', 0.05);
+  }
+  await pr;
+}
+
 /* ---------- ゲーム ---------- */
 function newGame(auto) {
   let no = 1;
@@ -194,7 +258,7 @@ function newGame(auto) {
 async function doSpin() {
   if (busy || !G) return;
   if (G.phase === 'exam') return doExam();
-  busy = true; $('#go').disabled = true;
+  busy = true; $('#go').disabled = true; G.inSpin = true;
   $('#lcd').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   const p = G.p, si = G.next;
   if (si === 0 || C.STAGES[si].phase !== phaseOf(si - 1)) renderScene(sceneOf(si));
@@ -212,17 +276,8 @@ async function doSpin() {
   if (hc) { F.tone(660, 0.1, 'square', 0.05); F.tone(990, 0.15, 'square', 0.05, 0.1); }
   await W(450);
   // RUSH
-  if (r.rushStart) {
-    renderScene('rush'); bgm(true); flash('#fff'); shake();
-    [523, 659, 784, 1047, 1319].forEach((f, i) => F.tone(f, 0.25, 'sawtooth', 0.05, i * 0.08));
-    const T = C.RUSH_TIERS[r.rushTier];
-    await slam(`<span>${T.nm}<br>突入!!</span><small>伸び×${T.m}・継続率${Math.round(T.cont * 100)}%</small>`, r.rushTier ? 's-niji' : 's-aka', 1500);
-  } else if (r.rushUp) {
-    flash('#ffd54a'); shake();
-    await slam(`<span>${C.RUSH_TIERS[r.rushTier].nm}<br>昇格!!</span>`, 's-niji', 1400);
-  } else if (r.rushCont) {
-    await slam(`RUSH継続!!<small>${r.rushCount}連目</small>`, 's-kin', 900);
-  }
+  if (r.rushStart) await rushIntro(r);
+  else if (r.rushCont) { renderScene('rush'); bgm(true); await slam(`RUSH ${r.rushCount}年目`, r.rushTier ? 's-niji' : 's-kin', 800); }
   // 予告
   if (r.yokoku !== 'none') {
     const txt = { weak: ['チャンス?', ''], midori: ['チャンス!', 's-midori'], aka: ['激アツ!!', 's-aka'], kin: ['超激アツ!!', 's-kin'], niji: ['<span>虹予告</span>', 's-niji'] }[r.yokoku];
@@ -273,7 +328,12 @@ async function doSpin() {
   const lamps = r.colors.map((c, j) => [c, $('#sl' + j).textContent]);
   renderStatus();
   lamps.forEach(([c, t], j) => { if (c >= 0) setLamp(j, c, t); });
-  if (!r.rushNext && r.rush) { bgm(false); renderScene(sceneOf(si)); toast(`RUSH終了：${r.rushCount}連・総合+${Math.round(r.rushGain)}`); }
+  if (r.rush) {
+    await rushJudge(r);
+    G.inSpin = false;
+    renderStatus(); lamps.forEach(([c, t], j) => { if (c >= 0) setLamp(j, c, t); });
+    if (!r.rushNext) { bgm(false); renderScene(sceneOf(si)); toast(`RUSH終了：${r.rushCount}年間で総合+${Math.round(r.rushGain)}`); }
+  }
   // 模試の結果用紙
   const slip = $('#slip');
   slip.hidden = false;
@@ -291,12 +351,13 @@ async function doSpin() {
   const sum = r.gains.reduce((a, b) => a + b, 0);
   $('#ev').textContent = `総合 +${Math.round(sum)}` + (r.rush ? `（${C.RUSH_TIERS[r.rushTier].nm} 伸び×${C.RUSH_TIERS[r.rushTier].m}）` : '');
   const d = document.createElement('i');
-  d.className = 'k' + r.best; d.title = C.STAGES[si].lb; d.textContent = short(C.STAGES[si].lb);
+  d.className = 'k' + r.best + (r.rush ? ' rr' : ''); d.title = C.STAGES[si].lb + (r.rush ? '（RUSH中）' : ''); d.textContent = short(C.STAGES[si].lb);
   $('#dots').appendChild(d);
   if (si >= 7 && p.tachiba !== prevT) toast(`校内の立場：<b>${C.TACHIBA_NM[p.tachiba]}</b>` + (p.env.ko !== 'pub' && si >= 10 && p.tachiba <= 1 ? '（高2・高3は伸び×1.20）' : ''));
   if (si === 6) toast('来年から中学生。算数は「数学」に、英語がはじまる。');
   if (si === 9) toast('来年から高校生。「情報」がはじまる。');
   holds(null);
+  G.inSpin = false; renderStatus(); lamps.forEach(([c, t], j) => { if (c >= 0) setLamp(j, c, t); });
   busy = false;
   after(si, f);
 }
@@ -318,7 +379,7 @@ function after(si, f) {
   if (G.auto) setTimeout(autoStep, 250);
 }
 
-const dlg = (key, line, expr) => `<div class="dlg"><div class="ava">${A.castSvg(key, expr)}</div><div class="bub"><small style="display:block;opacity:.6;font-size:11px">${esc(castName(key))}</small>${esc(line)}</div></div>`;
+const dlg = (key, line, expr) => `<div class="dlg"><div class="ava">${A.castPic(key, expr)}</div><div class="bub"><small style="display:block;opacity:.6;font-size:11px">${esc(castName(key))}</small>${esc(line)}</div></div>`;
 function branch(title, note, offers, onPick, autoIdx, talk) {
   const p = G.p, f = p.fHist[p.si];
   $('#branch').innerHTML = `<p class="note" style="margin:0">${C.STAGES[p.si].lb}の終わり ／ 同学年 上位${topPct(f)}</p><h2>${title}</h2>${talk || ''}<p class="note" style="margin:0 0 4px">${note}</p>` +
@@ -329,7 +390,7 @@ function branch(title, note, offers, onPick, autoIdx, talk) {
     G.next = p.si + 1; setGo(); renderStatus();
     if (G.auto) setTimeout(autoStep, 250);
   }));
-  show('branch');
+  show('branch'); A.wirePics($('#branch'));
   F.tone(660, 0.3, 'triangle', 0.07);
   if (G.auto) setTimeout(() => $('#branch').querySelectorAll('.offer')[autoIdx()].click(), 300);
 }
@@ -371,8 +432,8 @@ function examResult(ex) {
   G.res = res;
   const head = res.band === 0 ? '東大合格！！' : res.band <= 3 ? '最難関に合格！' : b.nonu ? '進路が決まった' : '合格！';
   const sch = b.nonu ? res.label.replace(/ 卒業$/, '').replace(/（最終学歴.*）/, '') : `${res.sc.s} ${res.sc.ka || res.sc.fac}`;
-  const canR = res.band !== 0 && p.ronin < 2 && res.band <= 13;
-  const att = p.ronin ? C.STAGES[12 + p.ronin].lb : '現役';
+  const canR = res.band !== 0 && p.ronin < C.MAX_RONIN;
+  const att = C.roninName(p.ronin);
   const momLine = res.band <= 3 ? 'すごい…！ おめでとう！！' : res.band <= 9 ? 'よくがんばったね！' : b.nonu ? 'あなたの選んだ道を応援するよ' : 'おつかれさま。春から大学生だね';
   $('#branch').innerHTML = `<p class="note" style="margin:0">${att}の入試 ／ 模試の判定は「${B[ex.mock] ? B[ex.mock].n : 'その他'}」レベル</p><h2>${head}</h2><p class="res-big">${esc(sch)}</p>
   <p class="note" style="margin:0">区分：${b.n}（約${odds(b.c / N)}）／ 入試評価 109万人中 ${fmt(res.rank)}位</p>
@@ -380,8 +441,8 @@ function examResult(ex) {
   <div class="calc"><div><span>教科の平均（6教科）</span><b>${ex.mean.toFixed(1)}</b></div><div><span>得意の上乗せ 0.35×(最高${Math.floor(ex.mx)}−平均)</span><b>+${(0.35 * (ex.mx - ex.mean)).toFixed(1)}</b></div>
   <div><span>立場（${C.TACHIBA_NM[p.tachiba]}）</span><b>${ex.tb >= 0 ? '+' : ''}${ex.tb.toFixed(1)}</b></div><div><span>本番の出来（${ex.luckNm}）</span><b>${ex.luck >= 0 ? '+' : ''}${ex.luck.toFixed(1)}</b></div>
   <div class="sum"><span>入試評価</span><b>${ex.E.toFixed(1)}</b></div></div>
-  <button class="big" id="ok">この進路で決定</button>${canR ? `<button class="ghost" id="ro">浪人してもう1年（${p.ronin ? '二浪' : '一浪'}）</button><p class="note">浪人の1年は伸び×0.90。予備校の立場で加点が変わる。本番の出来は引き直し。</p>` : ''}`;
-  show('branch'); bgm(false);
+  <button class="big" id="ok">この進路で決定</button>${canR ? `<button class="ghost" id="ro">浪人してもう1年（${C.roninName(p.ronin + 1)}）</button><p class="note">浪人の1年は伸び×${C.STAGES[13 + p.ronin].mult}（年数が増えるほど少しずつ下がる）。予備校の立場で加点が変わる。本番の出来は引き直し。</p>` : ''}`;
+  show('branch'); bgm(false); A.wirePics($('#branch'));
   if (res.band <= 1) { F.confetti(120); F.winSound(6); } else if (res.band <= 3) { F.confetti(60); F.winSound(5); }
   $('#ok').onclick = () => uniPhase();
   if (canR) $('#ro').onclick = () => {
@@ -404,8 +465,8 @@ function finalLook() {
 async function uniPhase() {
   const res = G.res;
   const head = B[res.band].nonu ? 'その後' : '大学編（自動）';
-  $('#branch').innerHTML = `<p class="note" style="margin:0">操作なし。卒業まで進む。</p><h2>${head}</h2><div class="dlg" style="align-items:flex-start"><div class="ava" style="width:110px">${A.person(A.studentLook(G.p, 12, finalLook()))}</div><ul class="timeline" id="tl" style="flex:1;margin:0"></ul></div><button class="big" id="toCard" hidden>結果カードを見る</button>`;
-  show('branch');
+  $('#branch').innerHTML = `<p class="note" style="margin:0">操作なし。卒業まで進む。</p><h2>${head}</h2><div class="dlg" style="align-items:flex-start"><div class="ava" style="width:110px">${A.studentPic(G.p, 12, finalLook())}</div><ul class="timeline" id="tl" style="flex:1;margin:0"></ul></div><button class="big" id="toCard" hidden>結果カードを見る</button>`;
+  show('branch'); A.wirePics($('#branch'));
   for (const [age, t] of res.ev) {
     await W(600);
     const li = document.createElement('li');
@@ -426,7 +487,7 @@ function storyRows() {
   const m12 = p.moshi && p.moshi[12];
   if (m12) rows.push([17, '高3 ' + m12.map((m) => `${C.MOSHI[m.test].nm} ${m.dev.toFixed(1)}`).join('・')]);
   if (p.rush.n) rows.push(['RUSH', `${p.rush.n}回` + ((p.rushMax ?? -1) >= 1 ? `（最高 ${C.RUSH_TIERS[p.rushMax].nm}）` : '')]);
-  if (p.ronin) rows.push([18, p.ronin === 2 ? '二浪して再挑戦' : '一浪して再挑戦']);
+  if (p.ronin) rows.push([18, `${C.roninName(p.ronin)}して再挑戦`]);
   for (const e of res.ev) rows.push(e);
   return rows;
 }
@@ -436,14 +497,15 @@ function renderFinal() {
   const m12 = (p.moshi && (p.moshi[12 + p.ronin] || p.moshi[12])) || [];
   const devTxt = m12.length ? m12.map((m) => `${C.MOSHI[m.test].short}${m.dev.toFixed(1)}`).join(' / ') : '--';
   const portrait = A.person(A.studentLook(p, 12, finalLook()));
+  const portraitKey = A.studentKey(p, 12, finalLook());
   const data = {
     frame: t.frame, tier: t.tier, title: t.nm, name: G.name, label: res.label, no: `${G.no}回目の人生`,
     band: `${b.n}・出現率 約${odds(b.c / N)}`, total: `${Math.floor(E.total(p))}/600`, rank: `${fmt(res.rank)}位`, dev: devTxt,
-    set: `設定${p.set + 1}`, type: C.TYPES[p.type].nm, ronin: ['現役', '一浪', '二浪'][p.ronin],
-    grades: C.SUBJECTS.map((s, j) => [s, grade(p.ab[j])]), hist: p.hist.map((h) => h.best), portrait,
+    set: `設定${p.set + 1}`, type: C.TYPES[p.type].nm, ronin: C.roninName(p.ronin),
+    grades: C.SUBJECTS.map((s, j) => [s, grade(p.ab[j])]), hist: p.hist.map((h) => h.best), portrait, portraitUrl: `img/${portraitKey}.webp`,
   };
   $('#final').innerHTML = `<div class="card fr-${t.frame}"><div class="in">
-  <div class="portrait">${portrait}</div>
+  <div class="portrait">${A.pic(portraitKey, portrait)}</div>
   <div><span class="tier ${t.tier}">${t.tier}</span><span class="ttl">${esc(t.nm)}</span></div>
   <div class="tdesc">${esc(t.desc)}・${t.tier}は全体の${tierShare >= 0.1 ? '約' : ''}${odds(tierShare)}</div>
   <div class="nm">${esc(G.name)} の最終学歴</div><div class="sch">${esc(res.label)}</div><div class="band">${esc(data.band)}</div>
@@ -451,7 +513,7 @@ function renderFinal() {
   <div><span>素質</span><b>${data.set}</b></div><div><span>成長の型</span><b>${data.type}</b></div><div><span>浪人</span><b>${data.ronin}</b></div></div>
   <div class="grades">${data.grades.map(([s, g]) => `<div><span>${s}</span><b>${g}</b></div>`).join('')}</div>
   <ul class="story">${storyRows().map(([a, s]) => `<li><b>${typeof a === 'number' ? a + '歳' : a}</b><span>${esc(s)}</span></li>`).join('')}</ul>
-  <div class="dots" style="justify-content:flex-start">${p.hist.map((h) => `<i class="k${h.best}">${short(C.STAGES[h.si].lb)}</i>`).join('')}</div>
+  <div class="dots" style="justify-content:flex-start">${p.hist.map((h) => `<i class="k${h.best}${h.rush ? ' rr' : ''}">${short(C.STAGES[h.si].lb)}</i>`).join('')}</div>
   </div></div>
   <div class="acts"><button id="img">画像で保存</button><a class="x" id="share" href="#" target="_blank" rel="noopener">Xでシェア</a><button id="cp">結果をコピー</button><a href="analysis.html">解析まとめ</a><button class="again" id="again">もう1回</button></div>`;
   const txt = `【学歴スロット】${G.name}の最終学歴は「${res.label}」！ ${t.tier}「${t.nm}」／同学年109万人中${fmt(res.rank)}位・素質 設定${p.set + 1}・${C.TYPES[p.type].nm} #学歴スロット`;
@@ -459,7 +521,7 @@ function renderFinal() {
   $('#cp').onclick = () => navigator.clipboard.writeText(txt).then(() => ($('#cp').textContent = 'コピーしました'), () => ($('#cp').textContent = 'コピーできませんでした'));
   $('#again').onclick = () => { bgm(false); show('start'); };
   $('#img').onclick = async () => { $('#cardImg').src = await F.drawCard(data); $('#ovImg').hidden = false; };
-  show('final'); bgm(false);
+  show('final'); bgm(false); A.wirePics($('#final'));
   if (t.tier === 'UR' || t.tier === 'SSR') { F.confetti(120); [523, 659, 784, 1047, 1319].forEach((fr, i) => F.tone(fr, 0.3, 'triangle', 0.07, i * 0.12)); }
 }
 $('#closeImg').onclick = () => ($('#ovImg').hidden = true);

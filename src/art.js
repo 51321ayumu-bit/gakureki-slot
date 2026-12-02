@@ -279,3 +279,30 @@ export function scene(kind) {
   <linearGradient id="sky${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kind === 'ko' ? '#ff9a5c' : '#7cc8f2'}"/><stop offset="1" stop-color="${kind === 'ko' ? '#ffd27a' : '#d8f0ff'}"/></linearGradient></defs>
   <rect width="360" height="200" fill="url(#wl${id})"/>${body}<rect width="360" height="200" fill="url(#wl${id})" opacity="0"/></svg>`;
 }
+
+// ---------- 画像スロット ----------
+// img/<キー>.webp があればそれを表示し、なければSVGのまま。生成AIの画像に差し替えるための仕組み
+const MISSING = new Set();
+export function pic(key, svg, kind = 'person') {
+  const img = MISSING.has(key) ? '' : `<img class="ph" data-k="${key}" src="img/${key}.webp" alt="">`;
+  return `<div class="pic ${kind}">${svg}${img}</div>`;
+}
+export function wirePics(root = document) {
+  root.querySelectorAll('img.ph:not([data-w])').forEach((im) => {
+    im.dataset.w = '1';
+    const bad = () => {
+      if (im.src.endsWith('.webp')) { im.src = `img/${im.dataset.k}.png`; return; } // webpが無ければpngを試す
+      MISSING.add(im.dataset.k); im.remove();
+    };
+    { im.addEventListener('error', bad); im.addEventListener('load', () => im.parentNode && im.parentNode.classList.add('has-img')); if (im.complete && im.naturalWidth) im.parentNode.classList.add('has-img'); }
+  });
+}
+export function studentKey(p, si, final) {
+  const g = p.gender === 'f' ? 'f' : 'm';
+  if (final) return `final_${g}_${final}`;
+  const ph = si == null || si <= 0 ? 'yo' : si >= 13 ? 'ronin' : si <= 6 ? 'sho' : si <= 9 ? 'chu' : 'ko';
+  return `student_${g}_${ph}`;
+}
+export const studentPic = (p, si, final, expr) => { const o = studentLook(p, si, final); return pic(studentKey(p, si, final), person({ ...o, ...(expr ? { expr } : {}) })); };
+export const castPic = (k, expr) => pic('cast_' + k, castSvg(k, expr));
+export const scenePic = (kind) => pic('bg_' + kind, scene(kind), 'bg');

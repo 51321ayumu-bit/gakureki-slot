@@ -70,9 +70,12 @@ export const STAGES = [
   { lb: '高校1年', age: 15, period: 'ko', mult: 1.05, phase: 'ko' },
   { lb: '高校2年', age: 16, period: 'ko', mult: 1.05, phase: 'ko' },
   { lb: '高校3年', age: 17, period: 'ko', mult: 1.05, phase: 'ko' },
-  { lb: '一浪', age: 18, period: 'ronin', mult: 0.90, phase: 'ronin' },
-  { lb: '二浪', age: 19, period: 'ronin', mult: 0.90, phase: 'ronin' },
 ];
+// 浪人は何年でも（表示上は30浪まで）。年数が増えるほど伸びは少しずつ落ちる
+const KAN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+export const roninName = (n) => (n <= 0 ? '現役' : (n <= 10 ? KAN[n] : n) + '浪');
+export const MAX_RONIN = 30;
+for (let n = 1; n <= MAX_RONIN; n++) STAGES.push({ lb: roninName(n), age: 17 + n, period: 'ronin', mult: +(0.90 * 0.93 ** (n - 1)).toFixed(3), phase: 'ronin' });
 export const LAST_SCHOOL_STAGE = 12;
 
 export const FREEZE_P = 1 / 12500; // 1回転あたり。暗転→全教科+15
@@ -131,7 +134,7 @@ export const GEN_FAC = GEN;
 export const RES_NOISE = 0.8; // 大学以外の進路は「評価＋家庭・志向のばらつき」で決まる（評価の標準偏差に対する比）
 
 // 浪人の判断（シミュレーション上の平均的な人）
-export const RONIN_POLICY = { miss: [0.6, 0.3], bad: [0.35, 0.12], aim: [0.08, 0.02], aimBand: 11 };
+export const RONIN_POLICY = { miss: [0.6, 0.3, 0.15, 0.08], bad: [0.35, 0.12, 0.05, 0.02], aim: [0.08, 0.02, 0.005, 0], aimBand: 11 };
 
 // 大学編（自動）：中退率は1年あたり、院進学は卒業者のうち
 export const DOCTOR_RATE = 0.12; // 修士修了者のうち博士へ（目安）

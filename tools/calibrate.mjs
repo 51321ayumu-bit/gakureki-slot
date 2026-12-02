@@ -67,7 +67,7 @@ function run(seed, calDecide) {
   };
   for (const x of P) x.ex = E.exam(x.p, rng, null);
   let cal = calDecide || thresholds(P);
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < C.MAX_RONIN; round++) {
     for (const x of P) {
       if (x.p.ronin !== round) continue;
       const ex = x.ex; ex.band = E.bandOf(ex.E, ex.z, cal); ex.mock = E.mockBand(ex.base, cal);
@@ -80,6 +80,7 @@ function run(seed, calDecide) {
       }
     }
     if (!calDecide) cal = thresholds(P);
+    if (!P.some((x) => x.p.ronin === round + 1)) break;
   }
   const fin = thresholds(P);
   const eTab = table(P.map((x) => x.ex.E));
@@ -101,7 +102,7 @@ const stats = {
   kaika: share((p) => p.kaika > 0), freeze: share((p) => p.freeze > 0),
   jukenInvite: share((p) => p.inv.juken), ikkan: share((p) => p.env.chu === 'ikkan'),
   kokoInvite: share((p) => p.inv.koko), shingaku: share((p) => p.env.ko === 'shingaku'),
-  ronin1: share((p) => p.ronin >= 1), ronin2: share((p) => p.ronin >= 2),
+  ronin1: share((p) => p.ronin >= 1), ronin2: share((p) => p.ronin >= 2), ronin3: share((p) => p.ronin >= 3), roninMax: P.reduce((m, p) => Math.max(m, p.ronin), 0),
 };
 stats.avgTotal12 = +(r2.stage[12].v[QF.findIndex((q) => q >= 0.5)]).toFixed(1); // 高3の中央値
 const CAL = { version: '2026-12-02', n: M, stage: r2.stage, eTab: r2.eTab, ...r2.fin, stats };
