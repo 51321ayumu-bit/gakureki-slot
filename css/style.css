@@ -289,3 +289,14 @@ footer a{color:inherit}
 .cutin .ca .pic{height:115%;margin-top:-4%}.cutin .ca .pic>svg{height:100%;width:auto}
 .actor{height:94%;bottom:-2%}
 .slip{transition:opacity .4s,transform .4s}.slip.gone{opacity:0;transform:translateY(-12px)}
+
+.hbtn .pill{padding:0 10px;font-size:12px}
+#reset.arm{background:var(--sakura);color:#fff;border-color:var(--sakura)}
+@media (max-width:380px){.logo{font-size:24px}.hbtn{gap:4px}.hbtn .pill{padding:0 8px;font-size:11px}}
+.hbtn .pill{padding:0 10px;font-size:12px}
+@media (max-width:380px){.logo{font-size:24px}.hbtn .pill{padding:0 8px;font-size:11px}}
+.pill.arm{background:var(--sakura);color:#fff;border-color:var(--sakura)}
+header.top{flex-wrap:nowrap}.logo{min-width:0}
+@media (max-width:420px){.logo small{display:none}}
+.logo{white-space:nowrap}
+@media (max-width:420px){.logo{font-size:22px}}

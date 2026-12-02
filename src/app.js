@@ -46,6 +46,31 @@ $('#odds').innerHTML = [['東大合格', B[0].c / N], ['東大理三', 100 / N],
   .map(([n, s]) => `<div><b>${odds(s)}</b><span>${n}</span></div>`).join('');
 $('#snd').onclick = () => { F.setSound(!F.soundOn); $('#snd').textContent = F.soundOn ? '音 ON' : '音 OFF'; $('#snd').setAttribute('aria-pressed', F.soundOn); if (!F.soundOn) bgm(false); };
 
+/* ---------- リセット（いつでも最初から） ---------- */
+// 演出の途中でも確実に止めるため、入力内容を覚えてページを読み直す
+try {
+  const saved = JSON.parse(sessionStorage.getItem('gakureki-reset') || 'null');
+  if (saved) {
+    sessionStorage.removeItem('gakureki-reset');
+    Object.assign(opt, saved.opt); $('#nm').value = saved.name || '';
+    $('#gender').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === opt.gender));
+    $('#bunri').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === opt.bunri));
+    renderChips(); renderHero();
+  }
+} catch (e) { /* 保存できない環境 */ }
+let resetArm = null;
+$('#reset').onclick = () => {
+  const inGame = G && $('#start').hidden;
+  if (inGame && !resetArm) {
+    $('#reset').textContent = 'もう一度押す'; $('#reset').classList.add('arm');
+    resetArm = setTimeout(() => { resetArm = null; $('#reset').textContent = '最初から'; $('#reset').classList.remove('arm'); }, 3000);
+    return;
+  }
+  try { sessionStorage.setItem('gakureki-reset', JSON.stringify({ opt, name: $('#nm').value })); } catch (e) { /* 保存できない環境 */ }
+  location.href = location.href.split('#')[0] + (location.hash === '#demo' ? '#demo' : '');
+  location.reload();
+};
+
 /* ---------- 筐体の表示 ---------- */
 $('#subj').innerHTML = C.SUBJECTS.map((s, j) => `<div class="tile" id="sr${j}"><div class="tt"><span class="nm" id="sn${j}">${s}</span><span class="g" id="sg${j}">G</span></div><div class="tv"><b id="sv${j}">0</b><span class="bar"><i id="sb${j}"></i></span></div><span class="lamp" id="sl${j}"></span></div>`).join('');
 const LINES = [
@@ -412,6 +437,9 @@ function branchKoko(f) {
   dlg('chu', '進学校の特進から推薦の話が来てるぞ。', 'smile') + dlg('dad', 'お前が決めろ。どっちでも応援する。', 'normal'));
 }
 
+const bandLabel = (res) => (res.sc && res.sc.sub ? res.sc.sub : B[res.band].n);
+const bandShare = (res) => (B[res.band].c * (res.sc && res.sc.subShare ? res.sc.subShare : 1)) / N;
+
 /* ---------- 入試 ---------- */
 async function doExam() {
   busy = true; $('#go').disabled = true;
@@ -437,7 +465,7 @@ function examResult(ex) {
   const att = C.roninName(p.ronin);
   const momLine = res.band <= 3 ? 'すごい…！ おめでとう！！' : res.band <= 9 ? 'よくがんばったね！' : b.nonu ? 'あなたの選んだ道を応援するよ' : 'おつかれさま。春から大学生だね';
   $('#branch').innerHTML = `<p class="note" style="margin:0">${att}の入試 ／ 模試の判定は「${B[ex.mock] ? B[ex.mock].n : 'その他'}」レベル</p><h2>${head}</h2><p class="res-big">${esc(sch)}</p>
-  <p class="note" style="margin:0">区分：${b.n}（約${odds(b.c / N)}）／ 入試評価 109万人中 ${fmt(res.rank)}位</p>
+  <p class="note" style="margin:0">区分：${bandLabel(res)}（約${odds(bandShare(res))}）／ 入試評価 109万人中 ${fmt(res.rank)}位</p>
   ${dlg('mom', momLine, res.band <= 9 ? 'joy' : 'smile')}
   <div class="calc"><div><span>教科の平均（6教科）</span><b>${ex.mean.toFixed(1)}</b></div><div><span>得意の上乗せ 0.35×(最高${Math.floor(ex.mx)}−平均)</span><b>+${(0.35 * (ex.mx - ex.mean)).toFixed(1)}</b></div>
   <div><span>立場（${C.TACHIBA_NM[p.tachiba]}）</span><b>${ex.tb >= 0 ? '+' : ''}${ex.tb.toFixed(1)}</b></div><div><span>本番の出来（${ex.luckNm}）</span><b>${ex.luck >= 0 ? '+' : ''}${ex.luck.toFixed(1)}</b></div>
@@ -501,7 +529,7 @@ function renderFinal() {
   const portraitKey = A.studentKey(p, 12, finalLook());
   const data = {
     frame: t.frame, tier: t.tier, title: t.nm, name: G.name, label: res.label, no: `${G.no}回目の人生`,
-    band: `${b.n}・出現率 約${odds(b.c / N)}`, total: `${Math.floor(E.total(p))}/600`, rank: `${fmt(res.rank)}位`, dev: devTxt,
+    band: `${bandLabel(res)}・出現率 約${odds(bandShare(res))}`, total: `${Math.floor(E.total(p))}/600`, rank: `${fmt(res.rank)}位`, dev: devTxt,
     set: `設定${p.set + 1}`, type: C.TYPES[p.type].nm, ronin: C.roninName(p.ronin),
     grades: C.SUBJECTS.map((s, j) => [s, grade(p.ab[j])]), hist: p.hist.map((h) => h.best), portrait, portraitUrl: `img/${portraitKey}.webp`,
   };

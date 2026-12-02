@@ -95,8 +95,8 @@ S.push(sec('入試', `合否は<em>入試評価</em>が基準点を超えるか�
 // 10. 最終学歴
 S.push(sec('最終学歴', `100万人を回すと<em>統計どおり</em>に分かれる`, `目標は文部科学省「学校基本統計」（大学58.6%・短大2.7%・高専1.0%・専門学校23.1%）と各大学の入学者数。ゲームと同じ道筋で${fmt(STATS.n)}人を回した結果。`,
   `<div class="scroll"><table><tr><th>区分</th><th>人数</th><th>目標</th><th>出現率</th><th>${STATS.n >= 1e6 ? STATS.n / 1e4 + '万' : fmt(STATS.n)}人の結果</th></tr>
-  ${STATS.bands.map((b, i) => `<tr><td>${b.n}</td><td>${fmt(B[i].c)}</td><td>${b.target.toFixed(2)}%</td><td>${od(B[i].c / N)}</td><td class="ok">${b.sim.toFixed(2)}%</td></tr>`).join('')}</table></div>
-  <p class="lead" style="margin-top:8px">東大理三は東大の中の上位100人。大学グループ別の人数は各大学の公表入学者数の概数、中卒（高校中退含む）は高校進学率と中途退学率からの推計。</p>`));
+  ${STATS.bands.map((b, i) => `<tr><td>${b.n}</td><td>${fmt(B[i].c)}</td><td>${b.target.toFixed(2)}%</td><td>${od(B[i].c / N)}</td><td class="ok">${b.sim.toFixed(2)}%</td></tr>` + (B[i].sub ? B[i].sub.map((u) => `<tr><td style="padding-left:1.4em;opacity:.85">└ ${u.n}</td><td>${fmt(B[i].c * u.share)}</td><td>${(B[i].c * u.share / N * 100).toFixed(2)}%</td><td>${od(B[i].c * u.share / N)}</td><td></td></tr>`).join('') : '')).join('')}</table></div>
+  <p class="lead" style="margin-top:8px">地方国公立大とその他の私立大学は、入試評価の順に偏差値帯で分けて大学名を出す（人数は目安）。東大理三は東大の中の上位100人。大学グループ別の人数は各大学の公表入学者数の概数、中卒（高校中退含む）は高校進学率と中途退学率からの推計。</p>`));
 
 // 11. 大学編
 const ed = STATS.edu;

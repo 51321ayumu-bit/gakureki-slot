@@ -188,26 +188,42 @@ const FAC = {
   bun: ['法学部', '経済学部', '商学部', '文学部', '教育学部', '社会学部', '国際学部'],
   ri: ['理学部', '工学部', '農学部', '薬学部', '情報学部', '理工学部'],
 };
+const FAC_SAFE = { bun: ['経済学部', '経営学部', '文学部', '法学部', '社会学部', '国際学部'], ri: ['理工学部', '工学部', '情報学部'] };
 const FAC_KOKU = { bun: ['法学部', '経済学部', '文学部', '教育学部'], ri: ['理学部', '工学部', '農学部', '医学部（保健学科）'] };
 const TODAI = { bun: [['文科一類', '法学部', 400], ['文科二類', '経済学部', 360], ['文科三類', '文学部', 470]], ri: [['理科一類', '工学部', 1100], ['理科二類', '農学部', 550]] };
-export function pickSchool(band, rank, bunri, rng) {
+const START = []; C.BANDS.reduce((s, b, i) => { START[i] = s; return s + b.c; }, 0);
+const fits = (x, bunri, gender) => { const f = x[2] || ''; return !((f.includes('b') && bunri === 'ri') || (f.includes('r') && bunri === 'bun') || (f.includes('w') && gender !== 'f')); };
+export function subOf(band, rank) {
+  const b = C.BANDS[band];
+  if (!b.sub) return null;
+  const q = Math.min(0.9999, Math.max(0, (rank - START[band] - 1) / b.c));
+  let cum = 0;
+  for (const s of b.sub) { cum += s.share; if (q < cum) return s; }
+  return b.sub[b.sub.length - 1];
+}
+export function pickSchool(band, rank, bunri, rng, gender = 'm') {
   const b = C.BANDS[band];
   if (b.nonu) return { s: b.n, fac: '' };
-  const s = b.sch[pickW(rng, b.sch.map((x) => x[1]))][0];
-  if (b.med) return { s, fac: '医学部医学科', riten: bunri === 'bun' };
+  const sub = subOf(band, rank);
+  let list = (sub ? sub.sch : b.sch).filter((x) => fits(x, bunri, gender));
+  if (!list.length) list = sub ? sub.sch : b.sch;
+  const s = list[pickW(rng, list.map((x) => x[1]))][0];
+  const extra = sub ? { sub: sub.n, subShare: sub.share } : {};
+  if (b.med) return { s, fac: '医学部医学科', riten: bunri === 'bun', ...extra };
   if (band === 0) {
     if (rank <= 100) return { s, fac: '医学部医学科', ka: '理科三類', riten: bunri === 'bun' };
     const t = TODAI[bunri][pickW(rng, TODAI[bunri].map((x) => x[2]))];
     return { s, fac: t[1], ka: t[0] };
   }
-  const f = b.koku ? FAC_KOKU[bunri] : FAC[bunri];
-  return { s, fac: f[Math.floor(rng() * f.length)] };
+  const koku = b.koku || /国立|公立|県立|市立|府立/.test(s) || ['埼玉大学', '新潟大学'].includes(s);
+  const f = koku ? FAC_KOKU[bunri] : band >= 8 ? FAC_SAFE[bunri] : FAC[bunri];
+  return { s, fac: f[Math.floor(rng() * f.length)], ...extra };
 }
 
 export function university(p, band, rank, rng) {
   const b = C.BANDS[band], ev = [];
   const age0 = 18 + p.ronin;
-  const sc = pickSchool(band, rank, p.bunri, rng);
+  const sc = pickSchool(band, rank, p.bunri, rng, p.gender);
   let edu = 'univ', label;
   if (b.nonu) {
     if (band === 13) {
