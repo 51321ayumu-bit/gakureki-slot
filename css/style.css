@@ -280,3 +280,12 @@ footer a{color:inherit}
 .rfres b.good{color:#ffe27a}.rfres b.bad{color:#9aa3b0}.rfres b.up{font-size:clamp(20px,6vw,30px);color:#ff9ad0}
 .rfres span{font-weight:900}
 .rftap{position:absolute;bottom:18px;left:0;right:0;margin:0;font-size:12px;opacity:.75}
+.hero-art .pic{height:190px;flex:none;margin:0 -22px}
+.hero-art .pic>svg{height:100%;width:auto}
+.actor .pic{height:100%}
+.actor .pic>svg{height:100%;width:auto}
+.actor .pic.has-img>img{filter:drop-shadow(0 6px 10px #0006)}
+.say .face .pic>img,.cutin .ca .pic>img{object-position:top center;object-fit:cover}
+.cutin .ca .pic{height:115%;margin-top:-4%}.cutin .ca .pic>svg{height:100%;width:auto}
+.actor{height:94%;bottom:-2%}
+.slip{transition:opacity .4s,transform .4s}.slip.gone{opacity:0;transform:translateY(-12px)}

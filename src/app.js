@@ -342,6 +342,7 @@ async function doSpin() {
     const v = +b.dataset.v, steps = G.auto ? 1 : 10;
     for (let t = 1; t <= steps; t++) { b.textContent = (30 + (v - 30) * (t / steps)).toFixed(1); await W(40); }
   }
+  setTimeout(() => { slip.classList.add('gone'); setTimeout(() => { slip.hidden = true; slip.classList.remove('gone'); }, 400); }, G.auto ? 300 : 2400);
   // セリフ（先生7割・母2割・父1割）
   const roll = Math.random();
   if (si === 12) say(teacherKey(si), ['ここからが勝負だぞ', 'ここからが勝負だぞ', '君は思ったより粘り強い', '君は思ったより粘り強い', '君は最初から何か持ってたよ', '…正直、初日から分かってた'][p.set]);
